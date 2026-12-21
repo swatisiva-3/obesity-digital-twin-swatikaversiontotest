@@ -161,6 +161,10 @@ OUTCOME_VARS = {
 #     FUNSTATPRESURG) -- normalized in column_mapping.py so they match the
 #     category_scores keys below instead of silently going unscored.
 FLAG_INELIGIBLE_VARIABLES = {"AGE", "HGT", "RACE", "SEX", "HISPANIC", "OPYEAR", "SURGSPECIALTY_BAR"}
+# Old-registry-only scoring variables (reference guide: present 2016-2019, absent 2020+).
+# They score where collected, are NaN (not 0) where not, and are kept OUT of the ML
+# feature matrix because their missingness would simply label the registry era.
+ERA_LIMITED_VARIABLES = {"MOBILITY_DEVICE", "PRIORITY"}
 FLAG_THRESHOLD_COUNT = 3
 FLAG_WEIGHT_STEP = 2.0
 
@@ -175,39 +179,39 @@ VARIABLE_RATIONALE = {
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "BMI": {
-                "rank": 2, "weight": 25, "column": "BMI", "unit_column": None,
+                "rank": 2, "weight": 0, "column": "BMI", "unit_column": None,
                 "source_file": "main", "var_type": "numeric", "direction": "two_sided",
                 "ideal": 21.7, "tolerance": 5, "severity_span": 25,
-                "contributes_to_severity_score": True, "flag_direction_logic": "increase",
+                "contributes_to_severity_score": False, "flag_direction_logic": "increase",
             },
             "WGT_HIGH_BAR": {
-                "rank": 3, "weight": 20, "column": "WGT_HIGH_BAR", "unit_column": "WGT_HIGH_UNIT_BAR",
+                "rank": 3, "weight": 25, "column": "WGT_HIGH_BAR", "unit_column": "WGT_HIGH_UNIT_BAR",
                 "source_file": "main", "var_type": "numeric", "direction": "high_is_bad", "unit_kind": "weight",
                 "ideal": "devine_ibw", "tolerance": 5, "severity_span": 40,
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "WGT_CLOSEST": {
-                "rank": 4, "weight": 10, "column": "WGT_CLOSEST", "unit_column": "WGTUNIT_CLOSEST",
+                "rank": 4, "weight": 20, "column": "WGT_CLOSEST", "unit_column": "WGTUNIT_CLOSEST",
                 "source_file": "main", "var_type": "numeric", "direction": "high_is_bad", "unit_kind": "weight",
                 "ideal": "devine_ibw", "tolerance": 5, "severity_span": 40,
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "MOBILITY_DEVICE": {
-                "rank": 5, "weight": 8, "column": None,  # not in 2020/2024 "new registry"; held out for all 3 years for comparability
+                "rank": 5, "weight": 4, "column": "MOBILITY_DEVICE", "unit_column": None,
                 "unit_column": None, "source_file": "main", "var_type": "binary",
                 "direction": "high_is_bad", "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "VENOUS_STASIS": {
-                "rank": 6, "weight": 4, "column": "VENOUS_STASIS", "unit_column": None,
+                "rank": 6, "weight": 8, "column": "VENOUS_STASIS", "unit_column": None,
                 "source_file": "main", "var_type": "binary", "direction": "high_is_bad",
                 "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "HGT": {
-                "rank": 7, "weight": 3, "column": "HGT", "unit_column": "HGTUNIT", "unit_kind": "height",
+                "rank": 7, "weight": 10, "column": "HGT", "unit_column": "HGTUNIT", "unit_kind": "height",
                 "source_file": "main", "var_type": "numeric", "direction": "two_sided",
                 "ideal": None, "tolerance": None, "severity_span": None,
                 "contributes_to_severity_score": False, "flag_direction_logic": "increase",
@@ -252,26 +256,26 @@ VARIABLE_RATIONALE = {
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "GERD": {
-                "rank": 6, "weight": 7, "column": "GERD", "unit_column": None,
+                "rank": 6, "weight": 6, "column": "GERD", "unit_column": None,
                 "source_file": "main", "var_type": "binary", "direction": "high_is_bad",
                 "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "ALBUMIN": {
-                "rank": 7, "weight": 6, "column": "ALBUMIN", "unit_column": None,
+                "rank": 7, "weight": 4, "column": "ALBUMIN", "unit_column": None,
                 "source_file": "main", "var_type": "numeric", "direction": "low_is_bad",
                 "ideal": 4.25, "tolerance": 0.5, "severity_span": 2.0,
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "CREATININE": {
-                "rank": 8, "weight": 4, "column": "CREATININE", "unit_column": None,
+                "rank": 8, "weight": 3, "column": "CREATININE", "unit_column": None,
                 "source_file": "main", "var_type": "numeric", "direction": "high_is_bad",
                 "ideal": 0.85, "tolerance": 0.2, "severity_span": 2.0,
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "DIALYSIS": {
-                "rank": 9, "weight": 3, "column": "DIALYSIS", "unit_column": None,
+                "rank": 9, "weight": 7, "column": "DIALYSIS", "unit_column": None,
                 "source_file": "main", "var_type": "binary", "direction": "high_is_bad",
                 "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},
@@ -299,15 +303,8 @@ VARIABLE_RATIONALE = {
                 "category_scores": {"Yes": 100, "No": 0},
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
-            "MOBILITY_DEVICE": {
-                "rank": 3, "weight": 15, "column": None,
-                "unit_column": None, "source_file": "main", "var_type": "binary",
-                "direction": "high_is_bad", "ideal": None, "tolerance": None, "severity_span": None,
-                "category_scores": {"Yes": 100, "No": 0},
-                "contributes_to_severity_score": True, "flag_direction_logic": "increase",
-            },
             "CHRONIC_STEROIDS": {
-                "rank": 4, "weight": 10, "column": "IMMUNOSUPR_THER", "unit_column": None,
+                "rank": 4, "weight": 15, "column": "IMMUNOSUPR_THER", "unit_column": None,
                 "source_file": "main", "var_type": "binary", "direction": "high_is_bad",
                 "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},
@@ -321,7 +318,7 @@ VARIABLE_RATIONALE = {
                 "contributes_to_severity_score": True, "flag_direction_logic": "increase",
             },
             "PRIORITY": {
-                "rank": 4, "weight": 10, "column": None,
+                "rank": 4, "weight": 10, "column": "PRIORITY", "unit_column": None,
                 "unit_column": None, "source_file": "main", "var_type": "binary",
                 "direction": "high_is_bad", "ideal": None, "tolerance": None, "severity_span": None,
                 "category_scores": {"Yes": 100, "No": 0},

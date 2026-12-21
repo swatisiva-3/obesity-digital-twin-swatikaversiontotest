@@ -75,6 +75,8 @@ def build_feature_matrix(df):
     """
     cols, f2v, f2d = {}, {}, {}
     for domain, var, spec in variable_specs():
+        if var in config.ERA_LIMITED_VARIABLES:
+            continue  # collected 2017-2019 only; as an ML feature it would just encode the registry era
         contributes = spec.get("contributes_to_severity_score", True)
         if spec["var_type"] == "numeric":
             src = f"{var}__STD"

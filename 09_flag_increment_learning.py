@@ -106,11 +106,22 @@ def learn_year(sub, y, base):
             cap = MAX_WITHIN_DOMAIN_CHANGE * base[domain][v]
             inc = float(np.clip(inc, -cap, cap))
             weights[domain][v] = max(0.0, base[domain][v] + inc)
-            rows.append({"domain": domain, "variable": v, "flag_prevalence": prev, "n_flagged": n_flag,
+            if prev < MIN_PREVALENCE:
+                reason = f"excluded: flag prevalence {prev:.2%} < {MIN_PREVALENCE:.0%}"
+            elif not (lo > 0 or hi < 0):
+                reason = "excluded: odds-ratio 95% CI includes 1"
+            else:
+                reason = "eligible: increment = sign x step x min(1, |lnOR|/cap), capped at 50% of baseline"
+            rows.append({"domain": domain, "variable": v,
+                         "reference_weight_raw": config.VARIABLE_RATIONALE[domain]["variables"][v]["weight"],
+                         "base_weight": base[domain][v], "flag_prevalence": prev, "n_flagged": n_flag,
+                         "n_unflagged": n - n_flag,
                          "odds_ratio": float(np.exp(lor)), "OR_CI_low": float(np.exp(lo)), "OR_CI_high": float(np.exp(hi)),
-                         "eligible": bool(eligible), "increment": inc, "base_weight": base[domain][v]})
+                         "eligible": bool(eligible), "increment": inc, "reason": reason})
         weights[domain] = se.renormalize_weights(weights[domain])
-    return weights, pd.DataFrame(rows)
+    table = pd.DataFrame(rows)
+    table["updated_weight"] = [weights[d][v] for d, v in zip(table["domain"], table["variable"])]
+    return weights, table
 
 
 def total_score(df, w):
@@ -145,6 +156,11 @@ def main():
         sub = df[df["OPYEAR"] == yr]
         learned[yr], t = learn_year(sub, sub["ANY_COMPLICATION"], base)
         tables.append(t.assign(learn_year=yr))
+        nxt = [y for y in years if y > yr]
+        tag = f"weights_{yr}_learned_for_{nxt[0]}" if nxt else f"weights_{yr}_learned"
+        wdir = os.path.join(config.OUTPUT_DIR, "yearly_weights"); os.makedirs(wdir, exist_ok=True)
+        t.rename(columns={"base_weight": "baseline_weight_pct", "odds_ratio": "effect_size_OR"}).to_csv(
+            os.path.join(wdir, tag + ".csv"), index=False)
 
     # apply weights learned in year N to year N+1 (the next year present in the data)
     for i, yr in enumerate(years[:-1]):

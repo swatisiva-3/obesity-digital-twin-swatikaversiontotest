@@ -62,7 +62,8 @@ def main():
     wrows = []
     for d, vw in effective.items():
         for v, w in vw.items():
-            wrows.append({"domain": d, "variable": v, "clinical_weight_pct": round(clinical[d][v], 2),
+            wrows.append({"domain": d, "variable": v, "reference_weight_raw": config.VARIABLE_RATIONALE[d]["variables"][v]["weight"],
+                          "clinical_weight_pct": round(clinical[d][v], 2),
                           "after_flag_nudge_pct": round(w, 2), "domain_weight_pct": domain_weights[d]})
     score_cols = [f"{d}_SCORE" for d in DOMAINS] + ["TOTAL_PHENOTYPE_SCORE"]
     summ = df.groupby("OPYEAR")[score_cols].agg(["mean", "std", "median"]).round(2)

@@ -131,17 +131,18 @@ HEADER_ALIASES = {
 # Columns genuinely ABSENT for a given year (not renamed -- just not there).
 # 01_data_loader.py sets these to NaN for that year's rows rather than
 # raising, and the scoring engine redistributes their weight within the
-# domain automatically (same mechanism config.py already uses for
-# MOBILITY_DEVICE / PRIORITY, which are None for ALL years by design).
+# domain automatically (MOBILITY_DEVICE / PRIORITY use it for 2020+).
 # ---------------------------------------------------------------------------
 YEAR_COLUMN_ABSENT = {
     "2017": set(),
-    "2020": set(),
+    # Old-registry-only fields (reference guide, Part 1: present 2016-2019,
+    # confirmed absent 2020-2024). Absent = NOT COLLECTED, stored as NaN, never 0.
+    "2020": {"MOBILITY_DEVICE", "PRIORITY"},
     # Confirmed via direct header search: no Hispanic/ethnicity column
     # anywhere in the 2024 files. It is RE-DERIVED from the 2024 race field
     # by harmonize_race_and_ethnicity() below, so 2024 still ends up with a
     # HISPANIC value -- this entry just documents that it isn't a raw column.
-    "2024": {"HISPANIC"},
+    "2024": {"HISPANIC", "MOBILITY_DEVICE", "PRIORITY"},
 }
 
 # ---------------------------------------------------------------------------
