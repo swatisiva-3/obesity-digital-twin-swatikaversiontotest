@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- project: NEVER commit restricted MBSAQIP patient-level data or model artifacts built from it ----
+data/
+outputs/
+models/
+*.parquet
+*.xlsx
+*.csv
+*.csv.gz
+*.tsv
+*.txt
+!requirements.txt
+*.joblib
+*.pt
+*.pkl
+.env
+credentials*
