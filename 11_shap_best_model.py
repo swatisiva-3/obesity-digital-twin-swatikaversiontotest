@@ -37,7 +37,8 @@ def load_xgb():
 
 def stratified(frame, n, seed):
     per = max(1, n // frame["OPYEAR"].nunique())
-    return frame.groupby("OPYEAR", group_keys=False).apply(lambda g: g.sample(min(len(g), per), random_state=seed))
+    parts = [g.sample(min(len(g), per), random_state=seed) for _, g in frame.groupby("OPYEAR")]
+    return pd.concat(parts)
 
 
 def main():
