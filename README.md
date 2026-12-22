@@ -35,6 +35,8 @@ The data-use agreement for the MBSAQIP PUF applies: do not share the raw files.
 | 11 | `11_shap_best_model.py` | Exact TreeSHAP of XGBoost: variable and domain importance |
 | 12 | `12_digital_twin_patient.py --patient KEY` | One patient: scores, 0-60 day trajectory, SHAP "why" |
 | 13 | `13_publication_figures.py` | Main Figures 3-7 (+ tables in `outputs/tables/`). Figs 5-7 need `python 10_train_ml_and_ensembles.py --temporal` first (2024 held-out test) |
+| 14 | `14_select_patient_pair.py` | Chooses example patients X and Y by a documented rule (same sex, age, pre-op BMI and weight; different on the other variables) |
+| 15 | `15_patient_example_figures.py` | Patient-example Figures 3, 5, 6, 7 + X/Y comparison table, in `outputs/main figures with the patient example/`. Run `14_select_patient_pair.py` first |
 
 Settings you may change are in `config.py` (weights, flag thresholds, split, seeds). Clinical
 definitions and scoring rules are unchanged from the validated engine; step 09 only ADDS an analysis.
