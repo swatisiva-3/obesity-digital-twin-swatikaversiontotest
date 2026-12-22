@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.colors
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
@@ -206,6 +207,9 @@ def spearman_matrix(df):
 
 
 def figure4():
+    """Spearman correlation of the 0-100 severity scores over all years / the whole population.
+    A: every scoring variable, grouped and colour-coded by domain.  B: the four domain scores and the total score.
+    A score's correlation with itself is not drawn; every other cell shows its value."""
     path = config.SCORED_PATH if os.path.exists(config.SCORED_PATH) else os.path.join(config.OUTPUT_DIR, "03_scored.parquet")
     import pyarrow.parquet as pq
     names = pq.read_schema(path).names
@@ -217,50 +221,56 @@ def figure4():
                 var_cols.append(c); var_dom.append(d)
     suffix = "_SCORE_CLINICAL" if f"{DOMAINS[0]}_SCORE_CLINICAL" in names else "_SCORE"
     score_cols = [f"{d}{suffix}" for d in DOMAINS] + [f"TOTAL_PHENOTYPE{suffix}"]
-    extra = ["BASELINE_BMI", "BMI_PCT_CHANGE_30D"]
-    df = pd.read_parquet(path, columns=var_cols + score_cols + extra).astype("float32")
+    df = pd.read_parquet(path, columns=var_cols + score_cols).astype("float32")
     n = len(df)
-    cv = spearman_matrix(df[var_cols]); cs = spearman_matrix(df[score_cols + extra])
+    cv = spearman_matrix(df[var_cols]); cs = spearman_matrix(df[score_cols])
     lab_v = [c.replace("__SEVERITY", "") for c in var_cols]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(24, 11), gridspec_kw={"width_ratios": [1.8, 1]})
+    lab_s = [d for d in DOMAINS] + ["Total"]
+    dom_s = list(DOMAINS) + ["Total"]
+    COL = dict(DOMAIN_COLOR); COL["Total"] = "#333333"
     cmap = plt.get_cmap("RdBu_r").copy(); cmap.set_bad("white")
-    mv = np.ma.masked_where(np.eye(len(cv), dtype=bool), cv.values)       # a variable's correlation with itself is not shown
-    im = a1.imshow(mv, cmap=cmap, vmin=-1, vmax=1)
-    for i in range(len(cv)):
-        for j in range(len(cv)):
-            if i != j:
-                r = cv.values[i, j]
-                a1.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=6, color="white" if abs(r) > .5 else "black")
-    a1.set_xticks(range(len(lab_v))); a1.set_xticklabels(lab_v, rotation=90, fontsize=8)
-    a1.set_yticks(range(len(lab_v))); a1.set_yticklabels(lab_v, fontsize=8)
-    for tick, d in zip(a1.get_xticklabels(), var_dom): tick.set_color(DOMAIN_COLOR[d])
-    for tick, d in zip(a1.get_yticklabels(), var_dom): tick.set_color(DOMAIN_COLOR[d])
-    bounds = [i for i in range(1, len(var_dom)) if var_dom[i] != var_dom[i - 1]]
-    for b in bounds:
-        a1.axhline(b - .5, color="k", lw=1.2); a1.axvline(b - .5, color="k", lw=1.2)
+
+    def draw(ax, M, labels, doms, fs_num, fs_lab, rot):
+        k = len(labels)
+        im = ax.imshow(np.ma.masked_where(np.eye(k, dtype=bool), M), cmap=cmap, vmin=-1, vmax=1)
+        for i in range(k):
+            for j in range(k):
+                if i != j:
+                    r = M[i, j]
+                    ax.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=fs_num, color="white" if abs(r) > .5 else "black")
+        ax.set_xticks(range(k)); ax.set_xticklabels(labels, rotation=rot, ha="right" if rot < 90 else "center", fontsize=fs_lab)
+        ax.set_yticks(range(k)); ax.set_yticklabels(labels, fontsize=fs_lab)
+        ax.tick_params(length=0)
+        ax.tick_params(axis="y", pad=16); ax.tick_params(axis="x", pad=3)
+        cols = [COL[d] for d in doms]
+        top = ax.inset_axes([0, 1.004, 1, 0.022]); top.imshow([[matplotlib.colors.to_rgb(c) for c in cols]], aspect="auto"); top.axis("off")
+        left = ax.inset_axes([-0.026, 0, 0.022, 1]); left.imshow([[matplotlib.colors.to_rgb(c)] for c in cols], aspect="auto"); left.axis("off")
+        for b in [i for i in range(1, k) if doms[i] != doms[i - 1]]:
+            ax.axhline(b - .5, color="k", lw=1.3); ax.axvline(b - .5, color="k", lw=1.3)
+        for sp in ax.spines.values(): sp.set_visible(False)
+        return im
+
+    fig = plt.figure(figsize=(22, 11.5))
+    gs = fig.add_gridspec(1, 3, width_ratios=[2.1, 1.0, .05], wspace=.18, left=.07, right=.94, top=.86, bottom=.22)
+    a1 = fig.add_subplot(gs[0]); a2 = fig.add_subplot(gs[1]); cax = fig.add_subplot(gs[2])
+    im = draw(a1, cv.values, lab_v, var_dom, 6.5, 9, 90)
+    draw(a2, cs.values, lab_s, dom_s, 12, 11, 45)
+    # domain names above panel A's colour strip, centred over each domain's block
     start = 0
     for d in DOMAINS:
         k = var_dom.count(d)
         if k:
-            a1.text(-0.3, start + k / 2 - .5, d, rotation=90, va="center", ha="center", transform=a1.get_yaxis_transform(),
-                    color=DOMAIN_COLOR[d], fontsize=10, fontweight="bold")
+            a1.text(start + k / 2 - .5, -1.6, d, ha="center", va="bottom", color=COL[d], fontsize=11, fontweight="bold")
         start += k
-    fig.colorbar(im, ax=a1, fraction=.04, label="Spearman rho"); a1.set_title(f"A  Variable-level severity scores (n = {n:,} patients, all years)")
-    lab_s = [c.replace(suffix, "").replace("TOTAL_PHENOTYPE", "TOTAL") for c in score_cols] + ["Baseline BMI", "30-day % BMI change"]
-    ms = np.ma.masked_where(np.eye(len(cs), dtype=bool), cs.values)
-    im = a2.imshow(ms, cmap=cmap, vmin=-1, vmax=1)
-    a2.set_xticks(range(len(lab_s))); a2.set_xticklabels(lab_s, rotation=60, ha="right", fontsize=8)
-    a2.set_yticks(range(len(lab_s))); a2.set_yticklabels(lab_s, fontsize=8)
-    for i in range(len(lab_s)):
-        for j in range(len(lab_s)):
-            if i != j:
-                r = cs.values[i, j]
-                a2.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=8, color="white" if abs(r) > .5 else "black")
-    a2.set_title("B  Domain scores, total score, baseline BMI, 30-day % BMI change (pairwise-complete n; outcome n < total)")
-    a2.title.set_fontsize(9)
-    fig.suptitle("Figure 4. Correlation structure of the scoring variables, grouped by domain. Spearman rho on 0-100 severity scores; "
-                 "MOBILITY_DEVICE and PRIORITY exist only for 2017-2019 (their correlations use those years).", fontsize=11)
-    fig.tight_layout(rect=(0, 0, 1, .95))
+    fig.colorbar(im, cax=cax); cax.set_ylabel("Spearman rho", fontsize=11)
+    a1.set_title("A", loc="left", fontsize=16, fontweight="bold", x=-.17, y=1.08)
+    a2.set_title("B", loc="left", fontsize=16, fontweight="bold", x=-.22, y=1.08)
+    a1.text(.5, 1.12, "Variable severity scores, by domain", transform=a1.transAxes, ha="center", fontsize=13, fontweight="bold")
+    a2.text(.5, 1.12, "Domain and total scores", transform=a2.transAxes, ha="center", fontsize=13, fontweight="bold")
+    fig.legend(handles=[Line2D([], [], marker="s", ls="", ms=11, color=COL[d], label=d) for d in DOMAINS], loc="lower center", ncol=4,
+               frameon=False, fontsize=11, title="Domain colour", bbox_to_anchor=(.5, .035))
+    fig.text(.5, .008, f"Spearman rho of 0-100 severity scores, all years, n = {n:,} patients (pairwise-complete). A score's correlation with itself is not shown. "
+             "MOBILITY_DEVICE and PRIORITY exist only for 2017-2019 (their correlations use those years).", ha="center", fontsize=8, color="#444")
     utils.save_fig(fig, "fig4_correlation")
     out = cv.copy(); out.index = lab_v; out.columns = lab_v
     out.insert(0, "domain", var_dom); save_table(out.reset_index(names="variable"), "fig4_variable_spearman.csv")
