@@ -1,13 +1,13 @@
 """
 07_phenograph_clustering.py
 ============================
-STEP 7 -- PhenoGraph clustering + UMAP on the POOLED 3-year population
-(2017 + 2020 + 2024 together), exactly two main analyses:
+STEP 7 -- PhenoGraph clustering + UMAP on the POOLED 2017-2024 population (all 8 years)
+(every year in config.YEARS together), exactly two main analyses:
 
   A. TOTAL  -- one clustering of all patients on their 4 phenotype domain
                scores (Adiposity, Metabolic, Behavioral, Socio-Environmental).
   B. DOMAIN -- one clustering PER DOMAIN, each on that domain's own
-               variable-level severity scores, all patients, all 3 years.
+               variable-level severity scores, all patients, all years.
 
 INPUT:  outputs/04_final_scored.parquet   (Step 4; falls back to 03_scored.parquet --
                                            clustering never needs outcome data)
@@ -22,8 +22,8 @@ OUTPUT: outputs/07_cluster_assignments.parquet   (every patient: TOTAL_CLUSTER +
             umap_settings        n_neighbors, min_dist, metric, random seed, ...
             preprocessing        features, imputation, scaling, jitter, PhenoGraph k, min size
             assignments_*        per-patient cluster labels (one sheet per year)
-        outputs/figures/07_umap_total_3yr.png           (A: clusters | by year)
-        outputs/figures/07_umap_domainwise_3yr.png      (B: 4 panels, one per domain)
+        outputs/figures/07_umap_total_allyears.png           (A: clusters | by year)
+        outputs/figures/07_umap_domainwise_allyears.png      (B: 4 panels, one per domain)
         outputs/figures/07_umap_total_domain_gradients.png
         outputs/figures/07_cluster_size_distribution.png
         outputs/figures/07_cluster_stability.png
@@ -286,6 +286,13 @@ def main():
     utils.save_excel_sheets(utils.excel_path("07_phenograph_clusters.xlsx"), sheets)
     utils.log("\n" + qual.drop(columns=["features", "method"]).round(3).to_string(index=False))
 
+    # ---- save the fit-sample embeddings + labels so 13_publication_figures.py can redraw Figure 3 ----
+    emb_tab = sample[["PATIENT_KEY", "OPYEAR"] + SCORE_COLS].reset_index(drop=True).copy()
+    for key, r in results.items():
+        emb_tab[f"{key}_UMAP1"], emb_tab[f"{key}_UMAP2"] = r["emb"][:, 0], r["emb"][:, 1]
+        emb_tab[f"{key}_CLUSTER"] = r["labels"]
+    emb_tab.to_parquet(f"{config.OUTPUT_DIR}/07_embeddings_fit_sample.parquet", index=False)
+
     # ---- figures ----
     emb = results["TOTAL"]["emb"]
     fig, axes = plt.subplots(1, 2, figsize=(16, 7))
@@ -299,7 +306,7 @@ def main():
     fig.suptitle(f"PhenoGraph + UMAP on the 4 domain scores (n_neighbors={config.UMAP_N_NEIGHBORS}, "
                  f"min_dist={config.UMAP_MIN_DIST}, metric={config.UMAP_METRIC}, seed={config.UMAP_RANDOM_STATE})")
     fig.tight_layout()
-    utils.save_fig(fig, "07_umap_total_3yr")
+    utils.save_fig(fig, "07_umap_total_allyears")
 
     fig, axes = plt.subplots(2, 2, figsize=(16, 14))
     for ax, d in zip(axes.ravel(), DOMAINS):
@@ -312,7 +319,7 @@ def main():
     fig.suptitle("Domain-wise PhenoGraph clustering, all patients all years pooled\n"
                  "(each domain clustered and embedded on its own variables' severity scores)")
     fig.tight_layout()
-    utils.save_fig(fig, "07_umap_domainwise_3yr")
+    utils.save_fig(fig, "07_umap_domainwise_allyears")
 
     fig, axes = plt.subplots(2, 2, figsize=(14, 12))
     for ax, c in zip(axes.ravel(), SCORE_COLS):
@@ -320,7 +327,7 @@ def main():
         fig.colorbar(sc, ax=ax, label="score (0-100)")
         ax.set_title(c.replace("_SCORE", " score"))
         ax.set_xticks([]); ax.set_yticks([])
-    fig.suptitle("Domain score gradients over the TOTAL embedding (3 years pooled)")
+    fig.suptitle("Domain score gradients over the TOTAL embedding (all years pooled)")
     fig.tight_layout()
     utils.save_fig(fig, "07_umap_total_domain_gradients")
 
@@ -331,7 +338,7 @@ def main():
         ax.set_title(f"{key}: {len(s)} clusters")
         ax.set_xlabel("cluster"); ax.set_ylabel("% of all patients")
         ax.tick_params(axis="x", labelsize=6, rotation=90)
-    fig.suptitle("Cluster size distribution (all 546k patients after assignment)")
+    fig.suptitle("Cluster size distribution (all patients, after assignment)")
     fig.tight_layout()
     utils.save_fig(fig, "07_cluster_size_distribution")
 

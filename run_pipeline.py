@@ -37,6 +37,7 @@ STEPS = [
     ("10", "10_train_ml_and_ensembles.py"),
     ("11", "11_shap_best_model.py"),
     ("12", "12_digital_twin_patient.py"),
+    ("13", "13_publication_figures.py"),
 ]
 
 

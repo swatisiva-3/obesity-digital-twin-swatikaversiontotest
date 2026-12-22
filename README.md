@@ -34,6 +34,7 @@ The data-use agreement for the MBSAQIP PUF applies: do not share the raw files.
 | 10 | `10_train_ml_and_ensembles.py` | RF + XGBoost (Optuna) + MLP + ensembles E1-E4, bootstrap CIs, 4-tile figure, all-year trend (`--temporal` for the 2024 hold-out) |
 | 11 | `11_shap_best_model.py` | Exact TreeSHAP of XGBoost: variable and domain importance |
 | 12 | `12_digital_twin_patient.py --patient KEY` | One patient: scores, 0-60 day trajectory, SHAP "why" |
+| 13 | `13_publication_figures.py` | Main Figures 3-7 (+ tables in `outputs/tables/`). Figs 5-7 need `python 10_train_ml_and_ensembles.py --temporal` first (2024 held-out test) |
 
 Settings you may change are in `config.py` (weights, flag thresholds, split, seeds). Clinical
 definitions and scoring rules are unchanged from the validated engine; step 09 only ADDS an analysis.
