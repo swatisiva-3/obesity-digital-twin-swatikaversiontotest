@@ -127,10 +127,10 @@ def save_df_by_year_excel(df, path, year_col="OPYEAR", extra_sheets=None):
     save_excel_sheets(path, sheets)
 
 
-def save_fig(fig, name, dpi=300, formats=("png",)):
+def save_fig(fig, name, dpi=300, formats=("png",), subdir="figures"):
     """Save a matplotlib figure into outputs/figures/ in each requested format."""
     import matplotlib.pyplot as plt
-    out = ensure_dir(os.path.join(config.OUTPUT_DIR, "figures"))
+    out = ensure_dir(os.path.join(config.OUTPUT_DIR, subdir))
     paths = []
     for fmt in formats:
         p = os.path.join(out, f"{name}.{fmt}")
