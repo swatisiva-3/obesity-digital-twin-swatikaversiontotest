@@ -222,8 +222,15 @@ def figure4():
     n = len(df)
     cv = spearman_matrix(df[var_cols]); cs = spearman_matrix(df[score_cols + extra])
     lab_v = [c.replace("__SEVERITY", "") for c in var_cols]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(21, 10), gridspec_kw={"width_ratios": [1.6, 1]})
-    im = a1.imshow(cv.values, cmap="RdBu_r", vmin=-1, vmax=1)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(24, 11), gridspec_kw={"width_ratios": [1.8, 1]})
+    cmap = plt.get_cmap("RdBu_r").copy(); cmap.set_bad("white")
+    mv = np.ma.masked_where(np.eye(len(cv), dtype=bool), cv.values)       # a variable's correlation with itself is not shown
+    im = a1.imshow(mv, cmap=cmap, vmin=-1, vmax=1)
+    for i in range(len(cv)):
+        for j in range(len(cv)):
+            if i != j:
+                r = cv.values[i, j]
+                a1.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=6, color="white" if abs(r) > .5 else "black")
     a1.set_xticks(range(len(lab_v))); a1.set_xticklabels(lab_v, rotation=90, fontsize=8)
     a1.set_yticks(range(len(lab_v))); a1.set_yticklabels(lab_v, fontsize=8)
     for tick, d in zip(a1.get_xticklabels(), var_dom): tick.set_color(DOMAIN_COLOR[d])
@@ -240,12 +247,15 @@ def figure4():
         start += k
     fig.colorbar(im, ax=a1, fraction=.04, label="Spearman rho"); a1.set_title(f"A  Variable-level severity scores (n = {n:,} patients, all years)")
     lab_s = [c.replace(suffix, "").replace("TOTAL_PHENOTYPE", "TOTAL") for c in score_cols] + ["Baseline BMI", "30-day % BMI change"]
-    im = a2.imshow(cs.values, cmap="RdBu_r", vmin=-1, vmax=1)
+    ms = np.ma.masked_where(np.eye(len(cs), dtype=bool), cs.values)
+    im = a2.imshow(ms, cmap=cmap, vmin=-1, vmax=1)
     a2.set_xticks(range(len(lab_s))); a2.set_xticklabels(lab_s, rotation=60, ha="right", fontsize=8)
     a2.set_yticks(range(len(lab_s))); a2.set_yticklabels(lab_s, fontsize=8)
     for i in range(len(lab_s)):
         for j in range(len(lab_s)):
-            a2.text(j, i, f"{cs.values[i, j]:.2f}", ha="center", va="center", fontsize=7)
+            if i != j:
+                r = cs.values[i, j]
+                a2.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=8, color="white" if abs(r) > .5 else "black")
     a2.set_title("B  Domain scores, total score, baseline BMI, 30-day % BMI change (pairwise-complete n; outcome n < total)")
     a2.title.set_fontsize(9)
     fig.suptitle("Figure 4. Correlation structure of the scoring variables, grouped by domain. Spearman rho on 0-100 severity scores; "
