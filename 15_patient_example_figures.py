@@ -194,13 +194,6 @@ def figure6(pair, best, min_n=100):
         ok = ~(np.isnan(obs) | np.isnan(pred)); o, q = obs[ok], pred[ok]
         hb = ax.hexbin(o, q, gridsize=70, bins="log", cmap="Blues", mincnt=1)
         lo, hi = np.nanpercentile(np.r_[o, q], [.05, 99.95]); ax.plot([lo, hi], [lo, hi], color="grey", lw=.8); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
-        for n, rec in pair.items():              # the two patients: point at (observed, predicted by the best ensemble), guide lines to both axes, name only
-            row = p[p["PATIENT_KEY"] == rec["PATIENT_KEY"]].iloc[0]; xo, yp = float(row[t["outcome"]]), float(row[f"PRED_{colname}__{best}"])
-            dash = (0, (4, 4)) if n == "X" else (4, (4, 4))          # alternating dashes keep both lines visible where they coincide
-            ax.plot([xo, xo], [lo, yp], color=PC[n], lw=1.3, ls=dash, zorder=6); ax.plot([lo, xo], [yp, yp], color=PC[n], lw=1.3, ls=dash, zorder=6)
-            ax.scatter([xo], [yp], s=34, color=PC[n], edgecolors="black", linewidths=1, zorder=9)
-            ax.annotate(f"Patient {n}", (xo, yp), xytext=(-62, 34) if n == "X" else (30, -42), textcoords="offset points", fontsize=8, fontweight="bold", color=PC[n],
-                        bbox=dict(boxstyle="round,pad=.25", fc="white", ec=PC[n], lw=1), arrowprops=dict(arrowstyle="-", color=PC[n], lw=1), zorder=10)
         err = q - o; r2 = 1 - np.sum(err ** 2) / np.sum((o - o.mean()) ** 2)
         ax.text(.04, .96, f"{F.HOLDOUT} test (n = {ok.sum():,})\nR$^2$ = {r2:.3f}  RMSE = {np.sqrt(np.mean(err ** 2)):.2f}  MAE = {np.mean(np.abs(err)):.2f}\nMean error = {np.mean(err):+.2f} {UNIT[target]}",
                 transform=ax.transAxes, va="top", fontsize=6.5, bbox=dict(fc="white", ec="lightgrey", alpha=.9), zorder=11)
