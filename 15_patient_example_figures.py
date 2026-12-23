@@ -184,18 +184,26 @@ def figure6(pair, best, min_n=100):
             c = curves[n]; ax.plot(c["day"], c[f"{target}_pred"], "-", color=PC[n], lw=1.8, label=f"Patient {n}: own model-implied trajectory")
             day = rec["FOLLOWUP_DAY"]; v = float(c.loc[c["day"] == day, f"{target}_pred"].iloc[0])
             ax.scatter([day], [v], s=70, color=PC[n], edgecolors="black", zorder=8)
-            ax.annotate(f"Patient {n}, day {day}\npredicted {v:.1f} {UNIT[target]}", (day, v), xytext=(10, 30 if n == "X" else -42), textcoords="offset points", fontsize=7.5,
+            ob = float(rec[f"OUTCOME_{target}"])
+            ax.annotate(f"Patient {n}, day {day}\npredicted {v:.1f} {UNIT[target]}\nobserved {ob:.1f} {UNIT[target]}", (day, v), xytext=(10, 34 if n == "X" else -52), textcoords="offset points", fontsize=7.5,
                         fontweight="bold", color=PC[n], bbox=dict(boxstyle="round,pad=.2", fc="white", ec=PC[n], lw=1), arrowprops=dict(arrowstyle="-", color=PC[n], lw=1), zorder=9)
-            pts.append({"patient": n, "target": target, "follow_up_day": day, "baseline": rec[f"BASELINE_{target}"], "predicted_at_follow_up": v})
+            pts.append({"patient": n, "target": target, "follow_up_day": day, "baseline": rec[f"BASELINE_{target}"], "predicted_at_follow_up": v, "observed_at_follow_up": ob})
         ax.grid(alpha=.2); ax.set_xlabel("Follow-up day after surgery"); ax.set_ylabel(f"Predicted {'BMI (kg/m$^2$)' if target == 'BMI' else 'weight (kg)'}")
         ax.set_title(f"{NAME[target]}: predicted trajectory", loc="left"); panel_letter(ax, "AB"[k]); ax.legend(fontsize=6.5, loc="center right", frameon=False)
         ax = axes[1, k]; obs = p[t["outcome"]].values; pred = p[f"PRED_{colname}__{best}"].values
         ok = ~(np.isnan(obs) | np.isnan(pred)); o, q = obs[ok], pred[ok]
         hb = ax.hexbin(o, q, gridsize=70, bins="log", cmap="Blues", mincnt=1)
         lo, hi = np.nanpercentile(np.r_[o, q], [.05, 99.95]); ax.plot([lo, hi], [lo, hi], color="grey", lw=.8); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
+        for n, rec in pair.items():              # the two patients: point at (observed, predicted by the best ensemble), guide lines to both axes, name only
+            row = p[p["PATIENT_KEY"] == rec["PATIENT_KEY"]].iloc[0]; xo, yp = float(row[t["outcome"]]), float(row[f"PRED_{colname}__{best}"])
+            dash = (0, (4, 4)) if n == "X" else (4, (4, 4))          # alternating dashes keep both lines visible where they coincide
+            ax.plot([xo, xo], [lo, yp], color=PC[n], lw=1.3, ls=dash, zorder=6); ax.plot([lo, xo], [yp, yp], color=PC[n], lw=1.3, ls=dash, zorder=6)
+            ax.scatter([xo], [yp], s=34, color=PC[n], edgecolors="black", linewidths=1, zorder=9)
+            ax.annotate(f"Patient {n}", (xo, yp), xytext=(-62, 34) if n == "X" else (30, -42), textcoords="offset points", fontsize=8, fontweight="bold", color=PC[n],
+                        bbox=dict(boxstyle="round,pad=.25", fc="white", ec=PC[n], lw=1), arrowprops=dict(arrowstyle="-", color=PC[n], lw=1), zorder=10)
         err = q - o; r2 = 1 - np.sum(err ** 2) / np.sum((o - o.mean()) ** 2)
         ax.text(.04, .96, f"{F.HOLDOUT} test (n = {ok.sum():,})\nR$^2$ = {r2:.3f}  RMSE = {np.sqrt(np.mean(err ** 2)):.2f}  MAE = {np.mean(np.abs(err)):.2f}\nMean error = {np.mean(err):+.2f} {UNIT[target]}",
-                transform=ax.transAxes, va="top", fontsize=6.5, bbox=dict(fc="white", ec="lightgrey", alpha=.9))
+                transform=ax.transAxes, va="top", fontsize=6.5, bbox=dict(fc="white", ec="lightgrey", alpha=.9), zorder=11)
         ax.set_xlabel(f"Observed 30-day {'BMI (kg/m$^2$)' if target == 'BMI' else 'weight (kg)'}"); ax.set_ylabel(f"Predicted ({UNIT[target]})")
         ax.set_title(f"{NAME[target]}: observed vs predicted", loc="left"); panel_letter(ax, "CD"[k]); fig.colorbar(hb, ax=ax, fraction=.046, pad=.02, label="Patients (log scale)")
     fig.text(.5, .005, f"A-B: predicted values from the XGBoost model. Overall = mean prediction over all {F.HOLDOUT} test patients with that recorded follow-up day (days with n >= {min_n}). Patient X / Y curves hold the patient's own features fixed and vary only the follow-up day "
